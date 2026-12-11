@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Performance Analytics &amp; Prediction System (OULAD)</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-badge">OULAD</div>
+        <div>
+          <h1>Student Performance Analytics &amp; Prediction System</h1>
+          <p class="subtitle">Early-Warning Day-28 Outcome Modelling · HistGradientBoosting (Balanced) · 32,593 Enrollments</p>
+        </div>
+      </div>
+      <div class="header-meta">
+        <span class="pill pill-indigo">Cutoff: Day 28</span>
+        <span class="pill pill-emerald">Test Macro-F1: 0.410</span>
+        <span class="pill pill-slate">25 Features · 0 Leakage</span>
+      </div>
+    </div>
+    <nav class="container tabs" role="tablist" aria-label="Dashboard sections">
+      <button class="tab active" data-tab="overview" role="tab" aria-selected="true">Overview</button>
+      <button class="tab" data-tab="eda" role="tab" aria-selected="false">Cohort EDA</button>
+      <button class="tab" data-tab="models" role="tab" aria-selected="false">Model Benchmark</button>
+      <button class="tab" data-tab="evaluation" role="tab" aria-selected="false">Evaluation &amp; Importance</button>
+      <button class="tab" data-tab="predictions" role="tab" aria-selected="false">Predictions &amp; Simulator</button>
+      <button class="tab" data-tab="methodology" role="tab" aria-selected="false">Leakage &amp; Data Audit</button>
+    </nav>
+  </header>
+
+  <main class="container main-content">
+    <!-- OVERVIEW TAB -->
+    <section id="tab-overview" class="tab-panel active">
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Total OULAD Enrollments</div>
+          <div class="kpi-value">32,593</div>
+          <div class="kpi-note">7 relational tables · 22 module-presentations</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Day-28 Prediction Cohort</div>
+          <div class="kpi-value">27,522</div>
+          <div class="kpi-note">24,832 unique students · 5,055 early exits removed</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Final Engineered Features</div>
+          <div class="kpi-value">25</div>
+          <div class="kpi-note">7 categorical · 18 numeric → 62 encoded cols</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Final Test Balanced Acc</div>
+          <div class="kpi-value">46.1%</div>
+          <div class="kpi-note">Accuracy 41.8% · Macro-F1 0.410 (n = 5,508)</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Outcome Distribution: Full vs. Day-28 Cohort</h2>
+              <p class="card-sub">Removing 5,055 early withdrawals (≤ Day 28) and 16 late registrants shifts Withdrawn share from 31.2% to 18.6%.</p>
+            </div>
+            <div class="toggle-group" id="cohort-toggle">
+              <button class="toggle-btn active" data-cohort="day28">Day-28 Cohort (27,522)</button>
+              <button class="toggle-btn" data-cohort="full">Full Dataset (32,593)</button>
+            </div>
+          </div>
+          <div id="cohort-bars" class="bar-chart-list"></div>
+          <div class="legend-row">
+            <span class="legend-item"><i class="dot dot-distinction"></i>Distinction</span>
+            <span class="legend-item"><i class="dot dot-pass"></i>Pass</span>
+            <span class="legend-item"><i class="dot dot-fail"></i>Fail</span>
+            <span class="legend-item"><i class="dot dot-withdrawn"></i>Withdrawn</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>End-to-End ML Pipeline Architecture</h2>
+              <p class="card-sub">12-stage leakage-free workflow from raw OULAD CSVs to validated prediction utilities.</p>
+            </div>
+          </div>
+          <div class="pipeline-steps">
+            <div class="pipe-step">
+              <span class="pipe-num">1–3</span>
+              <div>
+                <strong>Data Audit &amp; Cleaning</strong>
+                <p>Replaced <code>'?'</code> placeholders with <code>NaN</code>, fixed <code>imd_band</code> <code>'10-20'</code> → <code>'10-20%'</code>, cast 6 numeric columns, audited 10.65M VLE rows.</p>
+              </div>
+            </div>
+            <div class="pipe-step">
+              <span class="pipe-num">4–5</span>
+              <div>
+                <strong>EDA &amp; Day-28 Leakage Gate</strong>
+                <p>Locked prediction point at Day 28. Excluded <code>date_unregistration</code> (present in 10,063/10,156 Withdrawn vs. 0 Pass/Distinction).</p>
+              </div>
+            </div>
+            <div class="pipe-step">
+              <span class="pipe-num">6–7</span>
+              <div>
+                <strong>Feature Engineering &amp; Grouped Split</strong>
+                <p>Built 25 features (VLE periods, top-5 activity clicks, Day-28 assessment averages). 80/20 <code>StratifiedGroupKFold</code> by <code>id_student</code> (0 overlap).</p>
+              </div>
+            </div>
+            <div class="pipe-step">
+              <span class="pipe-num">8–11</span>
+              <div>
+                <strong>Balanced HistGB, Tuning &amp; Export</strong>
+                <p>Selected <code>HistGradientBoostingClassifier(lr=0.05, max_leaf_nodes=15, class_weight='balanced')</code>, serialized with <code>joblib</code>, passed 7/7 edge checks.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Early Engagement &amp; Assessment Signals by Outcome (Day-28 Cohort)</h2>
+            <p class="card-sub">Average Day-28 feature values across the 27,522 prediction-eligible enrollments.</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Engineered Feature</th>
+                <th class="num">Distinction</th>
+                <th class="num">Pass</th>
+                <th class="num">Fail</th>
+                <th class="num">Withdrawn</th>
+              </tr>
+            </thead>
+            <tbody id="eng-means-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- EDA TAB -->
+    <section id="tab-eda" class="tab-panel">
+      <div class="card">
+        <div class="card-header eda-header">
+          <div>
+            <h2>Outcome Share (%) by Student &amp; Course Dimension</h2>
+            <p class="card-sub">Select a demographic, socioeconomic, or module attribute across all 32,593 OULAD enrollments.</p>
+          </div>
+          <div class="toggle-group" id="eda-dim-buttons">
+            <button class="toggle-btn active" data-dim="code_module">Module</button>
+            <button class="toggle-btn" data-dim="highest_education">Education</button>
+            <button class="toggle-btn" data-dim="imd_band">IMD Band</button>
+            <button class="toggle-btn" data-dim="age_band">Age Band</button>
+            <button class="toggle-btn" data-dim="disability">Disability</button>
+            <button class="toggle-btn" data-dim="gender">Gender</button>
+          </div>
+        </div>
+
+        <div class="insight-banner" id="eda-insight"></div>
+        <div id="eda-stacked-chart" class="stacked-list"></div>
+
+        <div class="legend-row">
+          <span class="legend-item"><i class="dot dot-distinction"></i>Distinction</span>
+          <span class="legend-item"><i class="dot dot-pass"></i>Pass</span>
+          <span class="legend-item"><i class="dot dot-fail"></i>Fail</span>
+          <span class="legend-item"><i class="dot dot-withdrawn"></i>Withdrawn</span>
+        </div>
+
+        <div class="table-wrap mt-20">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th id="eda-col-label">Category</th>
+                <th class="num">Distinction %</th>
+                <th class="num">Pass %</th>
+                <th class="num">Fail %</th>
+                <th class="num">Withdrawn %</th>
+              </tr>
+            </thead>
+            <tbody id="eda-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="grid-3 mt-20">
+        <div class="card">
+          <h3>Studied Credits</h3>
+          <p class="card-sub">Median is 60 credits across every outcome, but Withdrawn students carry a higher mean load.</p>
+          <div class="mini-stat-list">
+            <div><span>Withdrawn mean</span><strong>91.43</strong></div>
+            <div><span>Fail mean</span><strong>76.09</strong></div>
+            <div><span>Pass mean</span><strong>74.22</strong></div>
+            <div><span>Distinction mean</span><strong>71.76</strong></div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Previous Attempts</h3>
+          <p class="card-sub">Students who fail or withdraw have 2–4× more prior attempts on average.</p>
+          <div class="mini-stat-list">
+            <div><span>Distinction mean</span><strong>0.06</strong></div>
+            <div><span>Pass mean</span><strong>0.12</strong></div>
+            <div><span>Withdrawn mean</span><strong>0.19</strong></div>
+            <div><span>Fail mean</span><strong>0.25</strong></div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Registration Timing</h3>
+          <p class="card-sub">Days relative to module start (negative = registered early).</p>
+          <div class="mini-stat-list">
+            <div><span>Withdrawn median</span><strong>-67 days</strong></div>
+            <div><span>Pass median</span><strong>-53 days</strong></div>
+            <div><span>Distinction median</span><strong>-52 days</strong></div>
+            <div><span>Fail median</span><strong>-50 days</strong></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODEL BENCHMARK TAB -->
+    <section id="tab-models" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>7-Model Grouped CV Comparison (Train Only)</h2>
+              <p class="card-sub">5-fold <code>StratifiedGroupKFold</code> on 22,014 training rows. Balanced weighting lifts minority-class recall.</p>
+            </div>
+            <div class="toggle-group" id="metric-toggle">
+              <button class="toggle-btn active" data-metric="macro_F1">Macro-F1</button>
+              <button class="toggle-btn" data-metric="balanced_acc">Balanced Acc</button>
+              <button class="toggle-btn" data-metric="accuracy">Accuracy</button>
+            </div>
+          </div>
+          <div id="model-bars" class="bar-chart-list"></div>
+          <div class="callout-note">
+            <strong>Why choose a balanced model?</strong> Unbalanced RandomForest &amp; LogReg reach ~50.8% accuracy mostly by over-predicting <em>Pass</em> (87–89% Pass recall, only 6.5–7.7% Distinction recall). Balancing boosts Distinction &amp; Withdrawn detection for early intervention.
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>HistGB (Balanced) Hyperparameter Grid</h2>
+              <p class="card-sub">6 configs tested via 5-fold grouped CV. <code>lr=0.05, leaves=15</code> achieved top CV Macro-F1 (0.403) and Balanced Acc (0.453).</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Config</th>
+                  <th class="num">Acc</th>
+                  <th class="num">Bal Acc</th>
+                  <th class="num">Macro-F1</th>
+                  <th class="num">R(Dist)</th>
+                  <th class="num">R(Pass)</th>
+                  <th class="num">R(Fail)</th>
+                  <th class="num">R(With)</th>
+                </tr>
+              </thead>
+              <tbody id="tuning-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="card mt-20">
+        <div class="card-header">
+          <div>
+            <h2>Full CV &amp; Hold-Out Reference Table</h2>
+            <p class="card-sub">Out-of-fold CV metrics alongside hold-out test reference scores (n = 5,508; test set never used for selection).</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Model</th>
+                <th class="num">CV Acc</th>
+                <th class="num">CV Bal Acc</th>
+                <th class="num">CV Macro-F1</th>
+                <th class="num">F1 Dist</th>
+                <th class="num">F1 Pass</th>
+                <th class="num">F1 Fail</th>
+                <th class="num">F1 With</th>
+                <th class="num">Test Acc</th>
+                <th class="num">Test Macro-F1</th>
+              </tr>
+            </thead>
+            <tbody id="cv-full-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- EVALUATION TAB -->
+    <section id="tab-evaluation" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Test Set Confusion Matrix (n = 5,508)</h2>
+              <p class="card-sub">Final tuned model (<code>lr=0.05, max_leaf_nodes=15</code>) evaluated once on unseen student IDs.</p>
+            </div>
+            <div class="toggle-group" id="cm-toggle">
+              <button class="toggle-btn active" data-cm="pct">Row %</button>
+              <button class="toggle-btn" data-cm="count">Counts</button>
+            </div>
+          </div>
+          <div id="cm-grid" class="cm-wrap"></div>
+          <div class="kpi-strip mt-16">
+            <div><span>Test Accuracy</span><strong>0.418</strong></div>
+            <div><span>Balanced Accuracy</span><strong>0.461</strong></div>
+            <div><span>Macro-F1</span><strong>0.410</strong></div>
+            <div><span>Weighted F1</span><strong>0.427</strong></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Per-Class Test Performance</h2>
+              <p class="card-sub">Precision, Recall, and F1-Score across the 4 outcome classes on 5,508 hold-out rows.</p>
+            </div>
+          </div>
+          <div id="per-class-metrics" class="per-class-list"></div>
+          <div class="callout-note">
+            <strong>Honest Reporting Note:</strong> Because <code>class_weight='balanced'</code> upweights minority outcomes, Distinction recall rises to 65.9% (precision 25.2%), while Pass recall is 37.2% (precision 59.7%). Probabilities should be interpreted as relative risk scores, not calibrated posteriors.
+          </div>
+        </div>
+      </div>
+
+      <div class="card mt-20">
+        <div class="card-header">
+          <div>
+            <h2>Top 10 Permutation Feature Importances (Test Set Macro-F1 Drop)</h2>
+            <p class="card-sub">Computed with 5 repeats on the 5,508-row hold-out set. <code>assess_avg_score</code> dominates early-warning signal; 4 of 25 features had importance ≤ 0.</p>
+          </div>
+        </div>
+        <div id="importance-bars" class="bar-chart-list"></div>
+      </div>
+    </section>
+
+    <!-- PREDICTIONS TAB -->
+    <section id="tab-predictions" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Verified Stage 11 Test Predictions</h2>
+              <p class="card-sub">Exact outputs from <code>prediction_utils.py</code> on hold-out test profiles and a 300-row batch sample.</p>
+            </div>
+          </div>
+          <div class="case-list" id="verified-cases"></div>
+          <h3 class="mt-20">Sample Batch Output (First 5 of 300 Rows)</h3>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Row</th>
+                  <th>Predicted</th>
+                  <th>Actual</th>
+                  <th class="num">P(Dist)</th>
+                  <th class="num">P(Pass)</th>
+                  <th class="num">P(Fail)</th>
+                  <th class="num">P(With)</th>
+                  <th class="num">Risk Score</th>
+                </tr>
+              </thead>
+              <tbody id="batch-sample-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Interactive Day-28 Risk Explorer</h2>
+              <p class="card-sub">Explore how top model drivers affect relative outcome probabilities. <em>Illustrative heuristic calibrated to the notebook's Day-28 feature patterns and Stage 10 permutation weights (model binary runs in Python backend when hosted with artifacts).</em></p>
+            </div>
+          </div>
+          <form id="sim-form" class="sim-form">
+            <div class="form-row">
+              <label>
+                <span>Course Module</span>
+                <select id="sim-module">
+                  <option value="AAA">AAA (Pass 65.1%, Withdrawn 16.8%)</option>
+                  <option value="BBB">BBB (Pass 38.9%, Withdrawn 30.2%)</option>
+                  <option value="CCC">CCC (High withdrawal: 44.5%)</option>
+                  <option value="DDD">DDD (Pass 35.5%, Withdrawn 35.9%)</option>
+                  <option value="EEE" selected>EEE (Pass 44.1%, Dist 12.1%)</option>
+                  <option value="FFF">FFF (Pass 38.4%, Withdrawn 31.0%)</option>
+                  <option value="GGG">GGG (Dist 15.6%, Withdrawn 11.5%)</option>
+                </select>
+              </label>
+              <label>
+                <span>Highest Education</span>
+                <select id="sim-edu">
+                  <option value="Post Graduate Qualification">Post Graduate Qualification</option>
+                  <option value="HE Qualification">HE Qualification</option>
+                  <option value="A Level or Equivalent" selected>A Level or Equivalent</option>
+                  <option value="Lower Than A Level">Lower Than A Level</option>
+                  <option value="No Formal quals">No Formal quals</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="form-row">
+              <label>
+                <span>Day-28 Assessment Score: <strong id="val-score">78</strong></span>
+                <input type="range" id="sim-score" min="0" max="100" value="78" />
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" id="sim-no-sub" />
+                <span>No assessment submitted by Day 28 (missing score)</span>
+              </label>
+            </div>
+
+            <div class="form-row">
+              <label>
+                <span>VLE Active Days (≤ Day 28): <strong id="val-days">8</strong></span>
+                <input type="range" id="sim-days" min="0" max="35" value="8" />
+              </label>
+              <label>
+                <span>Previous Attempts: <strong id="val-prev">0</strong></span>
+                <input type="range" id="sim-prev" min="0" max="4" value="0" />
+              </label>
+            </div>
+
+            <div class="form-row">
+              <label>
+                <span>Studied Credits: <strong id="val-credits">60</strong></span>
+                <input type="range" id="sim-credits" min="30" max="240" step="30" value="60" />
+              </label>
+              <label>
+                <span>IMD Band</span>
+                <select id="sim-imd">
+                  <option value="0-10%">0-10% (Most deprived)</option>
+                  <option value="20-30%">20-30%</option>
+                  <option value="50-60%" selected>50-60%</option>
+                  <option value="70-80%">70-80%</option>
+                  <option value="90-100%">90-100% (Least deprived)</option>
+                </select>
+              </label>
+            </div>
+          </form>
+
+          <div class="sim-result" id="sim-result"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- METHODOLOGY & AUDIT TAB -->
+    <section id="tab-methodology" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Leakage Proof: Post-Exit Signals Excluded</h2>
+              <p class="card-sub"><code>date_unregistration</code> only exists after a student withdraws, making it a severe target leak.</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Final Result</th>
+                  <th class="num">No Unreg Date</th>
+                  <th class="num">Has Unreg Date</th>
+                  <th class="num">Left ≤ Day 28</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td><span class="badge badge-distinction">Distinction</span></td><td class="num">3,024</td><td class="num">0</td><td class="num">0</td></tr>
+                <tr><td><span class="badge badge-pass">Pass</span></td><td class="num">12,361</td><td class="num">0</td><td class="num">0</td></tr>
+                <tr><td><span class="badge badge-fail">Fail</span></td><td class="num">7,043</td><td class="num">9</td><td class="num">8</td></tr>
+                <tr><td><span class="badge badge-withdrawn">Withdrawn</span></td><td class="num">93</td><td class="num">10,063</td><td class="num">5,047</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Data Cleaning &amp; Edge-Case Verification</h2>
+              <p class="card-sub">All 7 edge-case checks in Stage 11 passed without silent failures.</p>
+            </div>
+          </div>
+          <ul class="audit-list">
+            <li><strong>Placeholder repair:</strong> Converted literal <code>'?'</code> strings to <code>NaN</code> across 6 tables (<code>imd_band</code> 1,111; <code>score</code> 173; <code>date_registration</code> 45; <code>assessments.date</code> 11; <code>vle.week_from/to</code> 5,243).</li>
+            <li><strong>Label normalization:</strong> Fixed 3,516 inconsistent <code>'10-20'</code> rows in <code>imd_band</code> to <code>'10-20%'</code>.</li>
+            <li><strong>Zero leakage imputation:</strong> Imputation medians (e.g., <code>assess_avg_score</code> = 78.0 + missingness indicator) &amp; scalers fitted on training fold only.</li>
+            <li><strong>7/7 Validation Suite Passed:</strong> Missing required columns → error; empty table → error; unseen category (<code>'Mars'</code>) → warning + predicts; non-numeric → warning; out-of-range → warning; bad file type / empty CSV → <code>ValueError</code>.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card mt-20">
+        <div class="card-header">
+          <div>
+            <h2>All 25 Model Features (Day-28 Snapshot)</h2>
+            <p class="card-sub">7 categorical and 18 numeric features preserved in <code>feature_list.json</code> (with <code>vle_total_clicks</code> dropped for collinearity with the 3 period sums).</p>
+          </div>
+        </div>
+        <div class="feature-chips" id="feature-chips"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="container footer">
+    <span>Built from <code>Student_Performance_Analytics_and_Prediction_System_(4).ipynb</code> · OULAD Early-Warning System (Cutoff Day 28)</span>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
